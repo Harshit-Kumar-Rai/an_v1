@@ -11,7 +11,7 @@
 # pagination added
 # filter added  http://localhost:8000/api/V1/cameras/?is_active=true
 # filter added  http://localhost:8000/api/V1/cameras/?is_streaming=true
-
+# 127.0.0.1:8000/api/V1/zone-cameras/ get camera that availabel in zone
 
 ## not implmented
 

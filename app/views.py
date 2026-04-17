@@ -4,10 +4,11 @@ from rest_framework.viewsets import ModelViewSet
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from .models import Camera, Zone, Location, Feedback, Health
-from .serializers import CameraSerializer, ZoneSerializer, LocationSerializer, FeedbackSerializer, HealthSerializer
+from .serializers import CameraSerializer, ZoneSerializer, LocationSerializer, FeedbackSerializer, HealthSerializer, CameraMiniSerializer, ZoneCameraSerializer
 from rest_framework.permissions import IsAuthenticated
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter
+from rest_framework.views import APIView
 
 def bytes_to_gb(bytes_value):
     return round(bytes_value / (1024 ** 3), 2)
@@ -77,3 +78,24 @@ class FeedbackViewSet(ModelViewSet):
 class HealthViewSet(ModelViewSet):
     queryset = Health.objects.all()
     serializer_class = HealthSerializer
+
+
+#zone camera view 
+
+class ZoneCameraView(APIView):
+    permission_classes = [IsAuthenticated]
+    
+    def get(self, request):
+        user = request.user
+
+        zones = Zone.objects.filter(
+            locations__camera__user=user
+        ).distinct()
+
+        serializer = ZoneCameraSerializer(
+            zones,
+            many=True,
+            context={'request': request}
+        )
+
+        return Response(serializer.data)

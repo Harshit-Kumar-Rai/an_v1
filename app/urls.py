@@ -1,6 +1,6 @@
 from django.urls import path, include
 from rest_framework import routers
-from .views import CameraViewSet, LocationViewSet, ZoneViewSet, FeedbackViewSet, HealthViewSet, system_stats
+from .views import CameraViewSet, LocationViewSet, ZoneViewSet, FeedbackViewSet, HealthViewSet, system_stats, ZoneCameraView
 from .user_views import register, login, logout
 
 router = routers.DefaultRouter()
@@ -17,4 +17,5 @@ urlpatterns = [
     path('register/', register),
     path('login/', login),
     path('logout/', logout),
+    path('zone-cameras/', ZoneCameraView.as_view()),
 ]

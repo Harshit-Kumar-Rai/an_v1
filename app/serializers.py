@@ -98,3 +98,28 @@ class RegisterSerializer(ModelSerializer):
         user = User.objects.create_user(username=validated_data['username'], password=validated_data['password'])
         UserProfile.objects.create(user=user, allowed_camera=5)
         return user
+    
+
+#zone camera serializer
+
+class CameraMiniSerializer(ModelSerializer):
+    class Meta:
+        model = Camera
+        fields = ['id', 'name', 'camera_type', 'is_active', 'rtsp_url']
+
+class ZoneCameraSerializer(ModelSerializer):
+    camera_count = SerializerMethodField()
+    cameras = SerializerMethodField()
+
+    class Meta:
+        model = Zone
+        fields = ['id', 'name', 'camera_count', 'cameras']
+
+    def get_camera_count(self, obj):
+        user = self.context['request'].user
+        return Camera.objects.filter(location__zone=obj, user=user).count()
+
+    def get_cameras(self, obj):
+        user = self.context['request'].user
+        cameras = Camera.objects.filter(location__zone=obj, user=user)
+        return CameraMiniSerializer(cameras, many=True).data
