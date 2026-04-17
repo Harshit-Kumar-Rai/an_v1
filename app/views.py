@@ -5,6 +5,9 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from .models import Camera, Zone, Location, Feedback, Health
 from .serializers import CameraSerializer, ZoneSerializer, LocationSerializer, FeedbackSerializer, HealthSerializer
+from rest_framework.permissions import IsAuthenticated
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.filters import SearchFilter
 
 def bytes_to_gb(bytes_value):
     return round(bytes_value / (1024 ** 3), 2)
@@ -30,7 +33,19 @@ def system_stats(request):
 class CameraViewSet(ModelViewSet):
     queryset = Camera.objects.all()
     serializer_class = CameraSerializer
+    permission_classes = [IsAuthenticated] 
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ['is_active', 'camera_type', 'is_streaming']
+    search_fields = ['name', 'camera_type', 'location__name']
 
+    
+    def get_queryset(self):
+        user = self.request.user
+        return Camera.objects.filter(user=user)
+    
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+    
     def perform_destroy(self, instance):
         import requests
 

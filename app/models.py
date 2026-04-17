@@ -1,10 +1,19 @@
 from django.db import models
+from django.contrib.auth.models import User
 
+class UserProfile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+    allowed_camera = models.IntegerField(default=50)
+
+    def __str__(self):
+        return self.user.username
+    
 class Camera(models.Model):
     CAMERA_TYPE = (('ANPR', 'ANPR'),
                    ('Bullet', 'Bullet'),
                    ('Dome', 'Dome'),
                    ('PTZ', 'PTZ'))
+    user = models.ForeignKey(User, on_delete=models.CASCADE,null=True, blank=True)
     location = models.ForeignKey('Location', on_delete=models.CASCADE)
     name = models.CharField(max_length=100,help_text="Add camera name")
     rtsp_url = models.CharField(max_length=100)
@@ -16,7 +25,6 @@ class Camera(models.Model):
     is_recording = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    allowed_camera = models.IntegerField(default=50, editable=False)
     
     def __str__(self):
         return self.name

@@ -1,7 +1,11 @@
 from rest_framework.serializers import ModelSerializer, SerializerMethodField
-from .models import Camera, Feedback, Health, Location, Zone
+from .models import Camera, Feedback, Health, Location, Zone, UserProfile
 import requests
 from requests.exceptions import RequestException
+from rest_framework.exceptions import ValidationError
+import os
+
+STREAM_URL = os.getenv("STREAM_URL", "http://localhost:1984/api/")
 
 # class CameraSerializer(ModelSerializer):
 #     class Meta:
@@ -17,7 +21,19 @@ class CameraSerializer(ModelSerializer):
         read_only_fields = ['id']
 
     def get_playback_url(self, obj):
-        return f"http://localhost:1984/api/stream.m3u8?src={obj.id}&mp4=flac"
+        return f"{STREAM_URL}stream.m3u8?src={obj.id}&mp4=flac"
+    
+    
+    def validate(self, data):
+        user = self.context['request'].user
+
+        total = Camera.objects.filter(user=user).count()
+        allowed = user.userprofile.allowed_camera
+
+        if total >= allowed:
+            raise ValidationError(f"Limit reached! Max allowed: {allowed}")
+
+        return data
 
     def create(self, validated_data):
         camera = super().create(validated_data)
@@ -25,7 +41,7 @@ class CameraSerializer(ModelSerializer):
         try:
             # streaming start
             requests.put(
-                "http://localhost:1984/api/streams",
+                f"{STREAM_URL}streams",
                 params={
                     "name": camera.id,
                     "src": camera.rtsp_url
@@ -80,4 +96,5 @@ class RegisterSerializer(ModelSerializer):
         
     def create(self, validated_data):
         user = User.objects.create_user(username=validated_data['username'], password=validated_data['password'])
+        UserProfile.objects.create(user=user, allowed_camera=5)
         return user

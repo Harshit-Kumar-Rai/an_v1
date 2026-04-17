@@ -9,12 +9,12 @@
 # health
 # cors headers added 
 # pagination added
+# filter added  http://localhost:8000/api/V1/cameras/?is_active=true
+# filter added  http://localhost:8000/api/V1/cameras/?is_streaming=true
 
 
 ## not implmented
 
 # logs not implemented 
-# add signals -> add camera -> start stream , stream
-# delete -> delete stream, delete recording
-# update -> if rtsp changed then remove stream, recording and then add again
+
 # filters
