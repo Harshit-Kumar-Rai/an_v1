@@ -1,4 +1,5 @@
 import psutil
+import requests
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -29,7 +30,23 @@ def system_stats(request):
 class CameraViewSet(ModelViewSet):
     queryset = Camera.objects.all()
     serializer_class = CameraSerializer
-    
+
+    def perform_destroy(self, instance):
+        import requests
+
+        try:
+            requests.delete("http://localhost:1984/api/streams",
+                        params={"src": instance.id}, timeout=3)
+
+            # requests.post("http://mediamtx-service/record/stop",
+            #             json={"id": instance.id}, timeout=3)
+
+        except Exception as e:
+            # log but don't block delete
+            print(f"[WARNING] Cleanup failed for camera {instance.id}: {e}")
+
+        instance.delete()
+
 class ZoneViewSet(ModelViewSet):
     queryset = Zone.objects.all()
     serializer_class = ZoneSerializer

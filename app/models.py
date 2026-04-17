@@ -7,7 +7,7 @@ class Camera(models.Model):
                    ('PTZ', 'PTZ'))
     location = models.ForeignKey('Location', on_delete=models.CASCADE)
     name = models.CharField(max_length=100,help_text="Add camera name")
-    rtsp_url = models.URLField(max_length=100)
+    rtsp_url = models.CharField(max_length=100)
     lat = models.FloatField(blank=True, null=True)
     long = models.FloatField(blank=True, null=True)
     camera_type = models.CharField(choices=CAMERA_TYPE, max_length=20)
