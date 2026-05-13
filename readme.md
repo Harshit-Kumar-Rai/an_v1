@@ -19,3 +19,16 @@
 # logs not implemented 
 
 # filters
+
+
+
+# 13-05-2026
+-- user endpoint
+    complete crud done
+
+-- group endpoint 
+    complete crud done 
+
+-- permission endpoint 
+    complete crud done 
+
