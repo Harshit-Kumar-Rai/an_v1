@@ -1,6 +1,6 @@
 import psutil
 import requests
-from rest_framework.viewsets import ModelViewSet
+from rest_framework.viewsets import ModelViewSet,ReadOnlyModelViewSet
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from .models import Camera, Zone, Location, Feedback, Health
@@ -10,6 +10,11 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter
 from rest_framework.generics import ListAPIView
 from rest_framework.pagination import PageNumberPagination
+from .serializers import UserSerializer
+from rest_framework.permissions import IsAdminUser
+from django.contrib.auth.models import User,Group,Permission
+from .serializers import GroupSerializer
+from .serializers import PermissionSerializer
 
 
 class CustomPageNumberPagination(PageNumberPagination):
@@ -100,3 +105,37 @@ class ZoneCameraView(ListAPIView):
         return Zone.objects.filter(
             locations__camera__user=self.request.user
         ).distinct()
+
+
+class UserViewSet(ModelViewSet):
+    queryset = User.objects.all().order_by("-id")
+    serializer_class = UserSerializer
+    # permission_classes = [IsAdminUser]
+
+
+
+class GroupViewSet(ModelViewSet):
+    queryset = Group.objects.all().order_by("id")
+    serializer_class = GroupSerializer
+    # permission_classes = [IsAdminUser]
+
+# class PermissionViewSet(ReadOnlyModelViewSet):
+#     # queryset = Permission.objects.all()
+#     serializer_class = PermissionSerializer
+
+#     def get_queryset(self):
+#         return Permission.objects.filter(
+#             content_type__app_label="app"
+#     )
+
+class PermissionViewSet(ReadOnlyModelViewSet):
+    "when you want to only selected field for permissions"
+    serializer_class = PermissionSerializer
+
+    def get_queryset(self):
+        return Permission.objects.filter(
+            content_type__model__in=[
+                "camera",
+                "feedback",
+            ]
+        )
