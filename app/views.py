@@ -8,7 +8,15 @@ from .serializers import CameraSerializer, ZoneSerializer, LocationSerializer, F
 from rest_framework.permissions import IsAuthenticated
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter
-from rest_framework.views import APIView
+from rest_framework.generics import ListAPIView
+from rest_framework.pagination import PageNumberPagination
+
+
+class CustomPageNumberPagination(PageNumberPagination):
+    page_size = 10
+    page_size_query_param = 'page_size'
+    max_page_size = 50
+
 
 def bytes_to_gb(bytes_value):
     return round(bytes_value / (1024 ** 3), 2)
@@ -35,9 +43,10 @@ class CameraViewSet(ModelViewSet):
     queryset = Camera.objects.all()
     serializer_class = CameraSerializer
     permission_classes = [IsAuthenticated] 
-    filter_backends = [DjangoFilterBackend]
+    filter_backends = [DjangoFilterBackend, SearchFilter]
     filterset_fields = ['is_active', 'camera_type', 'is_streaming']
     search_fields = ['name', 'camera_type', 'location__name']
+    pagination_class = CustomPageNumberPagination
 
     
     def get_queryset(self):
@@ -82,20 +91,12 @@ class HealthViewSet(ModelViewSet):
 
 #zone camera view 
 
-class ZoneCameraView(APIView):
+class ZoneCameraView(ListAPIView):
     permission_classes = [IsAuthenticated]
-    
-    def get(self, request):
-        user = request.user
+    serializer_class = ZoneCameraSerializer
+    pagination_class = CustomPageNumberPagination
 
-        zones = Zone.objects.filter(
-            locations__camera__user=user
+    def get_queryset(self):
+        return Zone.objects.filter(
+            locations__camera__user=self.request.user
         ).distinct()
-
-        serializer = ZoneCameraSerializer(
-            zones,
-            many=True,
-            context={'request': request}
-        )
-
-        return Response(serializer.data)

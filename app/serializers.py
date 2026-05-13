@@ -96,7 +96,7 @@ class RegisterSerializer(ModelSerializer):
         
     def create(self, validated_data):
         user = User.objects.create_user(username=validated_data['username'], password=validated_data['password'])
-        UserProfile.objects.create(user=user, allowed_camera=5)
+        UserProfile.objects.create(user=user, allowed_camera=200)
         return user
     
 
