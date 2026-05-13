@@ -2,8 +2,10 @@ from rest_framework.serializers import ModelSerializer, SerializerMethodField
 from .models import Camera, Feedback, Health, Location, Zone, UserProfile
 import requests
 from requests.exceptions import RequestException
+from django.contrib.auth.models import User, Group, Permission
 from rest_framework.exceptions import ValidationError
 import os
+from rest_framework import serializers
 
 STREAM_URL = os.getenv("STREAM_URL", "http://localhost:1984/api/")
 
@@ -123,3 +125,103 @@ class ZoneCameraSerializer(ModelSerializer):
         user = self.context['request'].user
         cameras = Camera.objects.filter(location__zone=obj, user=user)
         return CameraMiniSerializer(cameras, many=True).data
+
+
+# user serializers
+
+
+
+
+class UserSerializer(ModelSerializer):
+    groups = serializers.PrimaryKeyRelatedField(
+        queryset=Group.objects.all(),
+        many=True
+    )
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "username",
+            "email",
+            "first_name",
+            "last_name",
+            "is_active",
+            "is_staff",
+            "is_superuser",
+            "groups",
+            "password",
+        ]
+
+        extra_kwargs = {
+            "password": {"write_only": True}
+        }
+
+    def create(self, validated_data):
+        groups = validated_data.pop("groups", [])
+        password = validated_data.pop("password")
+
+        user = User(**validated_data)
+        user.set_password(password)
+        user.save()
+
+        user.groups.set(groups)
+
+        return user
+
+    def update(self, instance, validated_data):
+        groups = validated_data.pop("groups", None)
+        password = validated_data.pop("password", None)
+
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+
+        if password:
+            instance.set_password(password)
+
+        instance.save()
+
+        if groups is not None:
+            instance.groups.set(groups)
+
+        return instance
+
+# user serializer ends here 
+
+# group serializer starts here
+
+class GroupSerializer(ModelSerializer):
+    # permissions = serializers.PrimaryKeyRelatedField(
+    #     queryset=Permission.objects.all(),
+    #     many=True
+    # )
+    permissions = serializers.PrimaryKeyRelatedField(
+    queryset=Permission.objects.filter(
+        content_type__model__in=[
+            "camera",
+            "feedback",
+        ]
+    ),
+    many=True
+)
+
+    class Meta:
+        model = Group
+        fields = [
+            "id",
+            "name",
+            "permissions"
+        ]
+
+# group serializer ends here    
+
+#permission serializer start here
+
+class PermissionSerializer(ModelSerializer):
+    class Meta:
+        model = Permission
+        fields = [
+            "id",
+            "name",
+            "codename",
+        ]
