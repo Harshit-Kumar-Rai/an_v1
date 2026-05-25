@@ -26,11 +26,27 @@ class CameraSerializer(ModelSerializer):
         return f"{STREAM_URL}stream.m3u8?src={obj.id}&mp4=flac"
     
     
+    # def validate(self, data):
+    #     user = self.context['request'].user
+
+    #     total = Camera.objects.filter(user=user).count()
+    #     allowed = user.userprofile.allowed_camera
+
+    #     if total >= allowed:
+    #         raise ValidationError(f"Limit reached! Max allowed: {allowed}")
+
+    #     return data
     def validate(self, data):
         user = self.context['request'].user
-
+        
+        # Get or create UserProfile if it doesn't exist
+        user_profile, created = UserProfile.objects.get_or_create(
+            user=user, 
+            defaults={'allowed_camera': 200}  # Default value like in RegisterSerializer
+        )
+        
         total = Camera.objects.filter(user=user).count()
-        allowed = user.userprofile.allowed_camera
+        allowed = user_profile.allowed_camera
 
         if total >= allowed:
             raise ValidationError(f"Limit reached! Max allowed: {allowed}")
